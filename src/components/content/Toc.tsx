@@ -3,7 +3,7 @@
 import { useEffect, useRef } from 'react'
 
 import { Trans } from '@/components/i18n/Trans'
-import { cn, generateToc } from '@/lib/utils'
+import { generateToc } from '@/lib/utils'
 import type { Heading, TocItem } from '@/types'
 
 type TocLabels = Record<string, { en: string; zh: string }>
@@ -25,10 +25,12 @@ function TocLinks({
             <span className='toc-bar absolute top-[5%] w-[2px] rounded bg-transparent transition-colors duration-300' />
             <a
               aria-label={`Scroll to section: ${item.text}`}
-              className={cn(
-                'toc-link ms-2 px-3 py-1 text-foreground/75 transition-all hover:text-foreground',
-                depth > 0 && 'ps-7'
-              )}
+              // Every nesting level adds one more rem of start padding, so h4
+              // sits inside h3 and h5 inside h4 instead of sharing one indent.
+              // Padding (not margin on the list) keeps the progress bar aligned
+              // to a single column across levels.
+              style={{ paddingInlineStart: `${0.75 + depth}rem` }}
+              className='toc-link ms-2 px-3 py-1 text-foreground/75 transition-all hover:text-foreground'
               href={`#${item.slug}`}
             >
               <Trans
