@@ -1,13 +1,13 @@
 import type { MetadataRoute } from 'next'
 
 import siteConfig from '@/config/site'
-import { getAllLanguages, getAllTags, getPublishedPosts } from '@/lib/posts'
+import { getAllLanguages, getAllTags, getPublishedPostSummaries } from '@/lib/posts'
 import { absoluteUrl } from '@/lib/utils'
 
 export const dynamic = 'force-dynamic'
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const posts = await getPublishedPosts()
+  const posts = await getPublishedPostSummaries()
   const tags = getAllTags(posts)
   const languages = getAllLanguages(posts)
   const pageSize = siteConfig.content.memoryPageSize

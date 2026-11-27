@@ -10,7 +10,7 @@ import { Label } from '@/components/ui/Label'
 import siteConfig from '@/config/site'
 import { canViewPrivatePosts } from '@/lib/auth-guards'
 import { buildMetadata } from '@/lib/metadata'
-import { getVisiblePosts } from '@/lib/posts'
+import { getVisiblePostSummaries } from '@/lib/posts'
 
 export const metadata = buildMetadata({
   title: 'Home',
@@ -22,7 +22,7 @@ const MAX_POSTS = 10
 
 export default async function HomePage() {
   const includePrivate = await canViewPrivatePosts()
-  const posts = (await getVisiblePosts({ includePrivate })).slice(0, MAX_POSTS)
+  const posts = await getVisiblePostSummaries({ includePrivate, limit: MAX_POSTS })
 
   return (
     <>

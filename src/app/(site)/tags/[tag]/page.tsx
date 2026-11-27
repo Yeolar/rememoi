@@ -5,14 +5,14 @@ import siteConfig from '@/config/site'
 import { canViewPrivatePosts } from '@/lib/auth-guards'
 import { buildMetadata } from '@/lib/metadata'
 import { safeDecode } from '@/lib/pagination'
-import { getAllTags, getPostsByTag, getVisiblePosts, paginate } from '@/lib/posts'
+import { getVisiblePostFacets, getVisiblePostPage } from '@/lib/posts'
 
 type TagPageProps = {
   params: Promise<{ tag: string }>
 }
 
 export async function generateStaticParams() {
-  const tags = getAllTags(await getVisiblePosts())
+  const { tags } = await getVisiblePostFacets()
   return tags.map(([tag]) => ({ tag }))
 }
 
@@ -30,17 +30,18 @@ export default async function TagPage({ params }: TagPageProps) {
   const { tag } = await params
   const decoded = safeDecode(tag)
   const includePrivate = await canViewPrivatePosts()
-  const posts = await getPostsByTag(decoded, { includePrivate })
-  if (posts.length === 0) notFound()
-
-  const pagination = paginate(posts, 1, siteConfig.content.memoryPageSize)
+  const result = await getVisiblePostPage(1, siteConfig.content.memoryPageSize, {
+    includePrivate,
+    tag: decoded
+  })
+  if (result.totalItems === 0) notFound()
 
   return (
     <TagPostList
       tag={decoded}
-      posts={pagination.items}
-      currentPage={pagination.currentPage}
-      totalPages={pagination.totalPages}
+      posts={result.items}
+      currentPage={result.currentPage}
+      totalPages={result.totalPages}
     />
   )
 }

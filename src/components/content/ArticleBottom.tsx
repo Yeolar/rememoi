@@ -1,11 +1,11 @@
 import Link from 'next/link'
 
 import { cn } from '@/lib/utils'
-import type { Post } from '@/types'
+import type { PostLink } from '@/types'
 
 type ArticleBottomProps = {
-  prev?: Post
-  next?: Post
+  prev?: PostLink
+  next?: PostLink
   className?: string
 }
 

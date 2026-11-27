@@ -5,7 +5,7 @@ import siteConfig from '@/config/site'
 import { canViewPrivatePosts } from '@/lib/auth-guards'
 import { buildMetadata } from '@/lib/metadata'
 import { safeDecode } from '@/lib/pagination'
-import { getAllTags, getPostsByTag, getVisiblePosts, paginate } from '@/lib/posts'
+import { getVisiblePostFacets, getVisiblePostPage } from '@/lib/posts'
 
 // Kept in sync with the (site) layout: this page still gets prerendered by
 // `generateStaticParams` otherwise, which would freeze tag pagination to the
@@ -17,11 +17,10 @@ type TagPageProps = {
 }
 
 export async function generateStaticParams() {
-  const posts = await getVisiblePosts()
-  const tags = getAllTags(posts)
-  return tags.flatMap(([tag]) => {
-    const tagPosts = posts.filter((post) => post.tags.includes(tag))
-    const totalPages = Math.max(1, Math.ceil(tagPosts.length / siteConfig.content.memoryPageSize))
+  const { tags } = await getVisiblePostFacets()
+  const pageSize = siteConfig.content.memoryPageSize
+  return tags.flatMap(([tag, count]) => {
+    const totalPages = Math.max(1, Math.ceil(count / pageSize))
     return Array.from({ length: Math.max(0, totalPages - 1) }, (_, index) => ({
       tag,
       page: String(index + 2)
@@ -46,18 +45,19 @@ export default async function TagPageN({ params }: TagPageProps) {
   if (!Number.isInteger(pageNumber) || pageNumber < 2) notFound()
 
   const includePrivate = await canViewPrivatePosts()
-  const posts = await getPostsByTag(decoded, { includePrivate })
-  if (posts.length === 0) notFound()
-
-  const pagination = paginate(posts, pageNumber, siteConfig.content.memoryPageSize)
-  if (pagination.currentPage !== pageNumber) notFound()
+  const result = await getVisiblePostPage(pageNumber, siteConfig.content.memoryPageSize, {
+    includePrivate,
+    tag: decoded
+  })
+  if (result.totalItems === 0) notFound()
+  if (result.currentPage !== pageNumber) notFound()
 
   return (
     <TagPostList
       tag={decoded}
-      posts={pagination.items}
-      currentPage={pagination.currentPage}
-      totalPages={pagination.totalPages}
+      posts={result.items}
+      currentPage={result.currentPage}
+      totalPages={result.totalPages}
     />
   )
 }

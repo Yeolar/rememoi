@@ -6,7 +6,7 @@ import siteConfig from '@/config/site'
 import { canViewPrivatePosts } from '@/lib/auth-guards'
 import { getOpenGraphLocale } from '@/lib/languages'
 import { buildMetadata } from '@/lib/metadata'
-import { getAdjacentPosts, getPostBySlug, getVisiblePosts } from '@/lib/posts'
+import { getAdjacentPosts, getPostBySlug, getVisiblePostSummaries } from '@/lib/posts'
 
 type PostPageProps = {
   params: Promise<{ slug: string[] }>
@@ -17,7 +17,7 @@ function toSlug(parts: string[]) {
 }
 
 export async function generateStaticParams() {
-  const posts = await getVisiblePosts()
+  const posts = await getVisiblePostSummaries()
   return posts.map((post) => ({ slug: post.slug.split('/') }))
 }
 

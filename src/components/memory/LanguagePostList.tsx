@@ -4,11 +4,11 @@ import { Button } from '@/components/ui/Button'
 import { Paginator } from '@/components/ui/Paginator'
 import { getLanguageLabel } from '@/lib/languages'
 import { paginationProps } from '@/lib/pagination'
-import type { Post } from '@/types'
+import type { PostSummary } from '@/types'
 
 type LanguagePostListProps = {
   language: string
-  posts: Post[]
+  posts: PostSummary[]
   currentPage: number
   totalPages: number
   totalItems: number

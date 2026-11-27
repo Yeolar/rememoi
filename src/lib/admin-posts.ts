@@ -5,6 +5,7 @@ import { and, desc, eq, ne } from 'drizzle-orm'
 import { ensureSchema, getDb } from '@/lib/db'
 import { normalizeLanguage } from '@/lib/languages'
 import { posts, type PostRow } from '@/lib/db/schema'
+import { derivePostContent } from '@/lib/markdown-utils'
 import type { PostInput, PostUpdateInput } from '@/lib/validation'
 import type { AdminPostDTO, PostImage } from '@/types'
 
@@ -46,30 +47,37 @@ export function toAdminPost(row: PostRow): AdminPostDTO {
 
 export async function listAdminPosts() {
   await ensureSchema()
+  // Admins see the markdown in the editor only; the list never needs `body`.
   const rows = await getDb()
-    .select()
+    .select({
+      id: posts.id,
+      slug: posts.slug,
+      title: posts.title,
+      description: posts.description,
+      format: posts.format,
+      status: posts.status,
+      pinned: posts.pinned,
+      commentsEnabled: posts.commentsEnabled,
+      language: posts.language,
+      tags: posts.tags,
+      heroImage: posts.heroImage,
+      publishDate: posts.publishDate,
+      updatedDate: posts.updatedDate,
+      createdAt: posts.createdAt,
+      updatedAt: posts.updatedAt
+    })
     .from(posts)
     .orderBy(desc(posts.updatedAt), desc(posts.publishDate))
-  return rows.map((row) => {
-    const post = toAdminPost(row)
-    return {
-      id: post.id,
-      slug: post.slug,
-      title: post.title,
-      description: post.description,
-      format: post.format,
-      status: post.status,
-      pinned: post.pinned,
-      commentsEnabled: post.commentsEnabled,
-      language: post.language,
-      tags: post.tags,
-      heroImage: post.heroImage,
-      publishDate: post.publishDate,
-      updatedDate: post.updatedDate,
-      createdAt: post.createdAt,
-      updatedAt: post.updatedAt
-    }
-  })
+  return rows.map((row) => ({
+    ...row,
+    language: normalizeLanguage(row.language) ?? row.language ?? null,
+    tags: row.tags ?? [],
+    heroImage: row.heroImage ?? null,
+    publishDate: row.publishDate.toISOString(),
+    updatedDate: row.updatedDate?.toISOString() ?? null,
+    createdAt: row.createdAt.toISOString(),
+    updatedAt: row.updatedAt.toISOString()
+  }))
 }
 
 export async function getAdminPost(id: string): Promise<AdminPostDTO | null> {
@@ -99,6 +107,7 @@ export async function createAdminPost(input: PostInput): Promise<AdminPostDTO> {
   await ensureSchema()
   const now = new Date()
   const slug = await uniqueSlug(input.slug)
+  const derived = derivePostContent(input.body)
   const [row] = await getDb()
     .insert(posts)
     .values({
@@ -117,7 +126,9 @@ export async function createAdminPost(input: PostInput): Promise<AdminPostDTO> {
       publishDate: input.publishDate,
       updatedDate: input.updatedDate ?? null,
       createdAt: now,
-      updatedAt: now
+      updatedAt: now,
+      words: derived.words,
+      minutesRead: derived.minutesRead
     })
     .returning()
   return toAdminPost(row)
@@ -134,7 +145,13 @@ export async function updateAdminPost(
   const values: Partial<typeof posts.$inferInsert> = { updatedAt: new Date() }
   if (input.title !== undefined) values.title = input.title
   if (input.description !== undefined) values.description = input.description
-  if (input.body !== undefined) values.body = input.body
+  if (input.body !== undefined) {
+    values.body = input.body
+    // Keep the list-only reading stats in sync with the markdown.
+    const derived = derivePostContent(input.body)
+    values.words = derived.words
+    values.minutesRead = derived.minutesRead
+  }
   if (input.format !== undefined) values.format = input.format
   if (input.status !== undefined) values.status = input.status
   if (input.pinned !== undefined) values.pinned = input.pinned

@@ -20,7 +20,14 @@ export const posts = sqliteTable(
     publishDate: integer('publish_date', { mode: 'timestamp_ms' }).notNull(),
     updatedDate: integer('updated_date', { mode: 'timestamp_ms' }),
     createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
-    updatedAt: integer('updated_at', { mode: 'timestamp_ms' }).notNull()
+    updatedAt: integer('updated_at', { mode: 'timestamp_ms' }).notNull(),
+    /**
+     * Reading stats derived from `body` when the post is written. They live in
+     * their own columns so list queries can render reading time without
+     * selecting (or parsing) the markdown body.
+     */
+    words: integer('words').notNull().default(0),
+    minutesRead: text('minutes_read').notNull().default('')
   },
   (table) => [
     uniqueIndex('posts_slug_unique').on(table.slug),
@@ -45,3 +52,28 @@ export const images = sqliteTable('images', {
 export type PostRow = typeof posts.$inferSelect
 export type NewPostRow = typeof posts.$inferInsert
 export type ImageRow = typeof images.$inferSelect
+
+/**
+ * Columns needed to render a post in a list. `body` is deliberately absent:
+ * listings must never pull the markdown body over the wire.
+ */
+export const postSummaryColumns = {
+  id: posts.id,
+  slug: posts.slug,
+  title: posts.title,
+  description: posts.description,
+  status: posts.status,
+  pinned: posts.pinned,
+  commentsEnabled: posts.commentsEnabled,
+  language: posts.language,
+  tags: posts.tags,
+  heroImage: posts.heroImage,
+  publishDate: posts.publishDate,
+  updatedDate: posts.updatedDate,
+  words: posts.words,
+  minutesRead: posts.minutesRead
+} as const
+
+export type PostSummaryRow = {
+  [K in keyof typeof postSummaryColumns]: (typeof posts.$inferSelect)[K]
+}

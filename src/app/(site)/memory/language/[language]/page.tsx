@@ -6,14 +6,14 @@ import { canViewPrivatePosts } from '@/lib/auth-guards'
 import { getLanguageLabel, normalizeLanguage } from '@/lib/languages'
 import { buildMetadata } from '@/lib/metadata'
 import { safeDecode } from '@/lib/pagination'
-import { getAllLanguages, getPostsByLanguage, getVisiblePosts, paginate } from '@/lib/posts'
+import { getVisiblePostFacets, getVisiblePostPage } from '@/lib/posts'
 
 type LanguagePageProps = {
   params: Promise<{ language: string }>
 }
 
 export async function generateStaticParams() {
-  const languages = getAllLanguages(await getVisiblePosts())
+  const { languages } = await getVisiblePostFacets()
   return languages.map(([language]) => ({ language }))
 }
 
@@ -36,18 +36,19 @@ export default async function LanguagePage({ params }: LanguagePageProps) {
   if (!code) notFound()
 
   const includePrivate = await canViewPrivatePosts()
-  const posts = await getPostsByLanguage(code, { includePrivate })
-  if (posts.length === 0) notFound()
-
-  const pagination = paginate(posts, 1, siteConfig.content.memoryPageSize)
+  const result = await getVisiblePostPage(1, siteConfig.content.memoryPageSize, {
+    includePrivate,
+    language: code
+  })
+  if (result.totalItems === 0) notFound()
 
   return (
     <LanguagePostList
       language={code}
-      posts={pagination.items}
-      currentPage={pagination.currentPage}
-      totalPages={pagination.totalPages}
-      totalItems={pagination.totalItems}
+      posts={result.items}
+      currentPage={result.currentPage}
+      totalPages={result.totalPages}
+      totalItems={result.totalItems}
     />
   )
 }

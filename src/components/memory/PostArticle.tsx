@@ -18,12 +18,12 @@ import { Highlight } from '@/components/site/Highlight'
 import siteConfig from '@/config/site'
 import { MdxBody } from '@/lib/markdown'
 import { absoluteUrl } from '@/lib/utils'
-import type { Post } from '@/types'
+import type { Post, PostLink } from '@/types'
 
 type PostArticleProps = {
   post: Post
-  prev?: Post
-  next?: Post
+  prev?: PostLink
+  next?: PostLink
   preview?: boolean
   canEdit?: boolean
   backHref?: string

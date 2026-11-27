@@ -7,10 +7,10 @@ import { Button } from '@/components/ui/Button'
 import { Paginator } from '@/components/ui/Paginator'
 import { getLanguageLabel } from '@/lib/languages'
 import { pageUrl, paginationProps } from '@/lib/pagination'
-import type { Post } from '@/types'
+import type { PostSummary } from '@/types'
 
 type MemoryListViewProps = {
-  posts: Post[]
+  posts: PostSummary[]
   tags: Array<[string, number]>
   languages: Array<[string, number]>
   currentPage: number

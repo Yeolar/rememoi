@@ -70,6 +70,12 @@ export type PostSummary = Omit<
   'body' | 'headings' | 'sourcePath' | 'format' | 'plainText'
 >
 
+/** Minimal post reference used by prev / next navigation. */
+export type PostLink = {
+  slug: string
+  title: string
+}
+
 export type ProjectLink = {
   type: 'github' | 'site' | 'doc' | 'release'
   href: string

@@ -5,6 +5,9 @@ import path from 'node:path'
 import { createClient, type Client } from '@libsql/client'
 import { drizzle, type LibSQLDatabase } from 'drizzle-orm/libsql'
 
+import { LANGUAGE_CODES, normalizeLanguage } from '@/lib/languages'
+import { derivePostContent } from '@/lib/markdown-utils'
+
 import * as schema from './schema'
 
 /**
@@ -63,7 +66,9 @@ const DDL = [
     publish_date INTEGER NOT NULL,
     updated_date INTEGER,
     created_at INTEGER NOT NULL,
-    updated_at INTEGER NOT NULL
+    updated_at INTEGER NOT NULL,
+    words INTEGER NOT NULL DEFAULT 0,
+    minutes_read TEXT NOT NULL DEFAULT ''
   )`,
   'CREATE UNIQUE INDEX IF NOT EXISTS posts_slug_unique ON posts(slug)',
   'CREATE INDEX IF NOT EXISTS posts_status_idx ON posts(status)',
@@ -120,6 +125,90 @@ async function migrateImageColumns() {
   }
 }
 
+/**
+ * Reading stats used to live only in the markdown body, so every listing had to
+ * select and re-parse it. They are stored next to the row now; this adds the
+ * columns in place on existing databases and backfills them once.
+ */
+async function migratePostSummaryColumns() {
+  const client = getClient()
+  const result = await client.execute('PRAGMA table_info(posts)')
+  const columns = new Set(result.rows.map((row) => String(row.name)))
+  const statements: string[] = []
+  if (!columns.has('words')) {
+    statements.push('ALTER TABLE posts ADD COLUMN words INTEGER NOT NULL DEFAULT 0')
+  }
+  if (!columns.has('minutes_read')) {
+    statements.push("ALTER TABLE posts ADD COLUMN minutes_read TEXT NOT NULL DEFAULT ''")
+  }
+  if (statements.length > 0) {
+    try {
+      await client.batch(statements, 'write')
+    } catch (error) {
+      // Another build worker may have added the columns concurrently.
+      const message = error instanceof Error ? error.message : String(error)
+      if (!/duplicate column|already exists/i.test(message)) throw error
+    }
+  }
+
+  await backfillPostSummaryColumns()
+}
+
+const BACKFILL_BATCH_SIZE = 100
+
+/** `minutes_read = ''` marks a row whose reading stats were never derived. */
+async function backfillPostSummaryColumns() {
+  const client = getClient()
+  const pending = await client.execute("SELECT id, body FROM posts WHERE minutes_read = ''")
+  if (pending.rows.length === 0) return
+
+  try {
+    const updates = pending.rows.map((row) => {
+      const { words, minutesRead } = derivePostContent(String(row.body ?? ''))
+      return {
+        sql: 'UPDATE posts SET words = ?, minutes_read = ? WHERE id = ?',
+        args: [words, minutesRead, String(row.id)]
+      }
+    })
+    for (let start = 0; start < updates.length; start += BACKFILL_BATCH_SIZE) {
+      await client.batch(updates.slice(start, start + BACKFILL_BATCH_SIZE), 'write')
+    }
+    console.log(`[db] backfilled reading stats for ${updates.length} post(s)`)
+  } catch (error) {
+    // Listings still render: readers fall back to values derived from `words`.
+    console.warn('[db] failed to backfill post reading stats:', error)
+  }
+}
+
+/**
+ * Rewrites legacy free-text languages (`English`, `中文`, …) to canonical codes.
+ * Listings compare `language` with `=`, so the column has to be canonical before
+ * any query runs; rows already using a canonical code are skipped.
+ */
+export async function normalizeStoredLanguages() {
+  const client = getClient()
+  const placeholders = LANGUAGE_CODES.map(() => '?').join(', ')
+  const result = await client.execute({
+    sql: `SELECT id, language FROM posts WHERE language IS NOT NULL AND language NOT IN (${placeholders})`,
+    args: [...LANGUAGE_CODES]
+  })
+
+  const updates = []
+  for (const row of result.rows) {
+    const current = String(row.language)
+    const normalized = normalizeLanguage(current)
+    if (!normalized || normalized === current) continue
+    updates.push({
+      sql: 'UPDATE posts SET language = ? WHERE id = ?',
+      args: [normalized, String(row.id)]
+    })
+  }
+  if (updates.length === 0) return
+
+  await client.batch(updates, 'write')
+  console.log(`[db] normalized language on ${updates.length} post(s)`)
+}
+
 async function createSchema() {
   const client = getClient()
 
@@ -134,6 +223,8 @@ async function createSchema() {
   // deployments still get the media storage columns added in place.
   if (await schemaExists()) {
     await migrateImageColumns()
+    await migratePostSummaryColumns()
+    await normalizeStoredLanguages()
     return
   }
 
@@ -141,6 +232,8 @@ async function createSchema() {
     try {
       await client.batch(DDL, 'write')
       await migrateImageColumns()
+      await migratePostSummaryColumns()
+      await normalizeStoredLanguages()
       return
     } catch (error) {
       if (attempt === 4 || !isLockedError(error)) throw error

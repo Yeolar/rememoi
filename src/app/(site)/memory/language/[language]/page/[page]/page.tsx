@@ -6,20 +6,17 @@ import { canViewPrivatePosts } from '@/lib/auth-guards'
 import { getLanguageLabel, normalizeLanguage } from '@/lib/languages'
 import { buildMetadata } from '@/lib/metadata'
 import { safeDecode } from '@/lib/pagination'
-import { getAllLanguages, getPostsByLanguage, getVisiblePosts, paginate } from '@/lib/posts'
+import { getVisiblePostFacets, getVisiblePostPage } from '@/lib/posts'
 
 type LanguagePageProps = {
   params: Promise<{ language: string; page: string }>
 }
 
 export async function generateStaticParams() {
-  const posts = await getVisiblePosts()
-  return getAllLanguages(posts).flatMap(([language]) => {
-    const languagePosts = posts.filter((post) => normalizeLanguage(post.language) === language)
-    const totalPages = Math.max(
-      1,
-      Math.ceil(languagePosts.length / siteConfig.content.memoryPageSize)
-    )
+  const { languages } = await getVisiblePostFacets()
+  const pageSize = siteConfig.content.memoryPageSize
+  return languages.flatMap(([language, count]) => {
+    const totalPages = Math.max(1, Math.ceil(count / pageSize))
     return Array.from({ length: Math.max(0, totalPages - 1) }, (_, index) => ({
       language,
       page: String(index + 2)
@@ -49,19 +46,20 @@ export default async function LanguagePageN({ params }: LanguagePageProps) {
   if (!Number.isInteger(pageNumber) || pageNumber < 2) notFound()
 
   const includePrivate = await canViewPrivatePosts()
-  const posts = await getPostsByLanguage(code, { includePrivate })
-  if (posts.length === 0) notFound()
-
-  const pagination = paginate(posts, pageNumber, siteConfig.content.memoryPageSize)
-  if (pagination.currentPage !== pageNumber) notFound()
+  const result = await getVisiblePostPage(pageNumber, siteConfig.content.memoryPageSize, {
+    includePrivate,
+    language: code
+  })
+  if (result.totalItems === 0) notFound()
+  if (result.currentPage !== pageNumber) notFound()
 
   return (
     <LanguagePostList
       language={code}
-      posts={pagination.items}
-      currentPage={pagination.currentPage}
-      totalPages={pagination.totalPages}
-      totalItems={pagination.totalItems}
+      posts={result.items}
+      currentPage={result.currentPage}
+      totalPages={result.totalPages}
+      totalItems={result.totalItems}
     />
   )
 }

@@ -3,7 +3,7 @@ import type { NextRequest } from 'next/server'
 import { createAdminPost } from '@/lib/admin-posts'
 import { LANGUAGE_CODES, normalizeLanguage } from '@/lib/languages'
 import { requireAdmin } from '@/lib/auth-guards'
-import { getPublishedPosts, paginate, toPostSummary } from '@/lib/posts'
+import { getPublishedPostSummaries, paginate } from '@/lib/posts'
 import { revalidatePublicSite } from '@/lib/revalidate'
 import { formatZodError, postInputSchema } from '@/lib/validation'
 
@@ -28,13 +28,13 @@ export async function GET(request: NextRequest) {
   const page = Math.max(1, Number(searchParams.get('page') ?? 1) || 1)
   const limit = Math.min(50, Math.max(1, Number(searchParams.get('limit') ?? 10) || 10))
 
-  let posts = await getPublishedPosts()
+  let posts = await getPublishedPostSummaries()
   if (tag) posts = posts.filter((post) => post.tags.includes(tag))
   if (language) posts = posts.filter((post) => normalizeLanguage(post.language) === language)
 
   const result = paginate(posts, page, limit)
   return Response.json({
-    data: result.items.map(toPostSummary),
+    data: result.items,
     meta: {
       page: result.currentPage,
       pageSize: result.pageSize,

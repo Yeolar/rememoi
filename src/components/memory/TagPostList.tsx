@@ -3,11 +3,11 @@ import { Trans } from '@/components/i18n/Trans'
 import { Button } from '@/components/ui/Button'
 import { Paginator } from '@/components/ui/Paginator'
 import { paginationProps } from '@/lib/pagination'
-import type { Post } from '@/types'
+import type { PostSummary } from '@/types'
 
 type TagPostListProps = {
   tag: string
-  posts: Post[]
+  posts: PostSummary[]
   currentPage: number
   totalPages: number
 }
