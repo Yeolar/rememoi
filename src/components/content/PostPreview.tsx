@@ -13,6 +13,10 @@ type PostPreviewProps = {
   post: PostSummary
   detailed?: boolean
   className?: string
+  /** Override the public `/memory/<slug>` destination. */
+  href?: string
+  /** Override the public `/tags/<tag>` destination. */
+  tagHref?: (tag: string) => string
 }
 
 function PreviewArrow() {
@@ -43,12 +47,18 @@ function PreviewArrow() {
   )
 }
 
-export function PostPreview({ post, detailed = false, className }: PostPreviewProps) {
+export function PostPreview({
+  post,
+  detailed = false,
+  className,
+  href,
+  tagHref
+}: PostPreviewProps) {
   const postDate = post.updatedDate ?? post.publishDate
   const hero = post.heroImage
   const titleLink = (
     <Link
-      href={`/memory/${post.slug}`}
+      href={href ?? `/memory/${post.slug}`}
       className='text-foreground after:absolute after:inset-0 after:z-0 group-hover:text-inherit'
     >
       {post.title}
@@ -140,7 +150,7 @@ export function PostPreview({ post, detailed = false, className }: PostPreviewPr
                   <li key={tag}>
                     <Button
                       title={tag}
-                      href={`/tags/${encodeURIComponent(tag)}`}
+                      href={tagHref ? tagHref(tag) : `/tags/${encodeURIComponent(tag)}`}
                       variant='pill'
                       className='relative z-20'
                     />

@@ -5,6 +5,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 
 import { logout } from '@/app/admin/actions'
 import { Trans } from '@/components/i18n/Trans'
+import { LockMark } from '@/components/icons/LockMark'
 import { LogOutMark } from '@/components/icons/LogOutMark'
 import { UserRoundMark } from '@/components/icons/UserRoundMark'
 import { UserRoundPenMark } from '@/components/icons/UserRoundPenMark'
@@ -132,6 +133,16 @@ export function UserMenu({ user, logoutRedirectTo = '/', className }: UserMenuPr
           >
             <UserRoundPenMark className='size-4' />
             <Trans en='Admin' zh='管理后台' />
+          </Link>
+
+          <Link
+            href='/private-memory'
+            role='menuitem'
+            onClick={() => setOpen(false)}
+            className='flex items-center gap-x-2 rounded-lg px-2.5 py-2 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground'
+          >
+            <LockMark className='size-4' />
+            <Trans en='Private memory' zh='私有记忆' />
           </Link>
 
           <form action={logout}>

@@ -1,17 +1,9 @@
 'use client'
 
 import { usePathname } from 'next/navigation'
-import { useEffect, useState } from 'react'
 
-import { UserMenu, type UserMenuUser } from '@/components/site/UserMenu'
-
-type SessionResponse = {
-  user?: {
-    name?: string | null
-    login?: string | null
-    image?: string | null
-  }
-}
+import { UserMenu } from '@/components/site/UserMenu'
+import { useSessionUser } from '@/lib/use-session-user'
 
 /**
  * The public header is part of a statically rendered page, so it cannot read the
@@ -20,39 +12,7 @@ type SessionResponse = {
  */
 export function HeaderUser() {
   const pathname = usePathname()
-  const [user, setUser] = useState<UserMenuUser | null>(null)
-
-  useEffect(() => {
-    const controller = new AbortController()
-    let cancelled = false
-
-    fetch('/api/auth/session', {
-      credentials: 'same-origin',
-      cache: 'no-store',
-      signal: controller.signal
-    })
-      .then((response) => (response.ok ? response.json() : null))
-      .then((session: SessionResponse | null) => {
-        if (cancelled) return
-        if (!session?.user) {
-          setUser(null)
-          return
-        }
-        setUser({
-          name: session.user.name ?? null,
-          login: session.user.login ?? null,
-          image: session.user.image ?? null
-        })
-      })
-      .catch(() => {
-        // Auth may not be configured. The signed-out entry is the fallback.
-      })
-
-    return () => {
-      cancelled = true
-      controller.abort()
-    }
-  }, [pathname])
+  const user = useSessionUser(pathname)
 
   return <UserMenu user={user} />
 }

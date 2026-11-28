@@ -10,8 +10,9 @@ A long-term memory site for agent conversations, built with **Next.js 16** and i
 - **Markdown & MDX** — GFM, footnotes, tables, task lists, KaTeX math, Shiki syntax highlighting with dual themes, line highlight/diff notation, titles, copy buttons and automatic code collapse.
 - **Content pipeline** — posts live in a libSQL/SQLite database. `content/memory/**` is used to seed the database on first run.
 - **Writing admin** — GitHub OAuth (or a local development login), post CRUD, drafts, private posts, publishing, cover and inline image uploads, a Markdown editor and a real site preview.
+- **Private memory** — a signed-in-only `/private-memory` list with tags, languages and pagination, linked from the account menu.
 - **Search** — a generated JSON index searched client-side with Fuse.js.
-- **SEO plumbing** — canonical URLs, Open Graph/Twitter metadata, RSS, sitemap, robots.txt and a web manifest.
+- **SEO plumbing** — canonical URLs, Open Graph/Twitter metadata, JSON-LD (BlogPosting, BreadcrumbList, Person, WebSite), RSS, sitemap, robots.txt and a web manifest.
 - **Optional comments** — Waline, disabled until you provide a server URL.
 - **Optional analytics** — GA4 and/or self-hosted Umami page views plus search and share events, each enabled with its own build-time variables.
 
@@ -131,7 +132,7 @@ Notes:
 Go to `/admin`, create a post, write in Markdown or MDX, upload a cover image, save it as a draft or private post, open the preview, and publish when it is ready.
 
 - **Drafts** are excluded from the public site in production. During development they are visible on the public site with a `(Draft)` badge, matching the original theme's behavior.
-- **Private posts** are hidden everywhere public: site lists, article URLs, feeds, search and sitemap. They remain available in the admin area and through the protected preview.
+- **Private posts** are hidden everywhere public: site lists, article URLs, feeds, search and sitemap. They remain available in the admin area, through the protected preview, and in the signed-in-only `/private-memory` list.
 - **Preview** (`/preview/[id]`) is protected and renders the real article layout, including interactions.
 - **Uploads** use the database by default and are served through `/api/media/[id]` with immutable caching. Set `MEDIA_DRIVER=cos` to put new images in a private Tencent COS bucket; the app proxies them through `/api/media/[id]` without a public bucket or CDN. Old database-backed images keep working.
 - **Publishing** invalidates the public pages, RSS, search index and sitemap with `revalidatePath`.

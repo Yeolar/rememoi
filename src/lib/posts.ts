@@ -18,6 +18,11 @@ const isDevelopment = process.env.NODE_ENV !== 'production'
 export type PostVisibilityOptions = {
   /** Include private posts for a signed-in admin. */
   includePrivate?: boolean
+  /**
+   * Explicit status set for a dedicated view (the private-memory pages use
+   * `['private']`). Takes precedence over `includePrivate`.
+   */
+  statuses?: PostStatus[]
 }
 
 export type PostFilterOptions = PostVisibilityOptions & {
@@ -95,6 +100,7 @@ function rowToSummary(row: PostSummaryRow): PostSummary {
  * and private posts are added for a signed-in admin.
  */
 function visibleStatuses(options: PostVisibilityOptions): PostStatus[] {
+  if (options.statuses && options.statuses.length > 0) return options.statuses
   return options.includePrivate
     ? isDevelopment
       ? ['draft', 'published', 'private']
@@ -219,6 +225,33 @@ export async function getVisiblePostFacets(options: PostVisibilityOptions = {}) 
     tags: getAllTags(rows),
     languages: getAllLanguages(rows)
   }
+}
+
+/**
+ * Private-only listing for `/private-memory`. `tag` / `language` filter inside
+ * the same SQL query; facets come from `getPrivatePostFacets()`.
+ */
+export async function getPrivatePostPage(
+  page: number,
+  pageSize = siteConfig.content.memoryPageSize,
+  options: { tag?: string; language?: string } = {}
+): Promise<PostPage> {
+  return getVisiblePostPage(page, pageSize, { ...options, statuses: ['private'] })
+}
+
+export async function getPrivatePostFacets() {
+  return getVisiblePostFacets({ statuses: ['private'] })
+}
+
+/** One private post by slug; returns undefined for drafts or public posts. */
+export async function getPrivatePostBySlug(slug: string): Promise<Post | undefined> {
+  await ensureSchema()
+  const [row] = await getDb()
+    .select()
+    .from(posts)
+    .where(and(eq(posts.slug, slug), eq(posts.status, 'private')))
+    .limit(1)
+  return row ? rowToPost(row) : undefined
 }
 
 export async function getPostBySlug(

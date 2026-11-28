@@ -10,10 +10,9 @@ import { PageInfo } from '@/components/content/PageInfo'
 import { Toc } from '@/components/content/Toc'
 import { Waline } from '@/components/content/Waline'
 import { LockMark } from '@/components/icons/LockMark'
-import { PencilLineMark } from '@/components/icons/PencilLineMark'
-import { PencilMark } from '@/components/icons/PencilMark'
+import { AdminEditLink } from '@/components/memory/AdminEditLink'
+import { EditPostButton } from '@/components/memory/EditPostButton'
 import { ContentLayout } from '@/components/layout/ContentLayout'
-import { Button } from '@/components/ui/Button'
 import { Highlight } from '@/components/site/Highlight'
 import siteConfig from '@/config/site'
 import { MdxBody } from '@/lib/markdown'
@@ -28,6 +27,10 @@ type PostArticleProps = {
   canEdit?: boolean
   backHref?: string
   backTitle?: ReactNode
+  /** Absolute permalink used by the copyright/share block. */
+  articleUrl?: string
+  /** Base path for previous/next links. Defaults to `/memory`. */
+  postBasePath?: string
 }
 
 export function PostArticle({
@@ -37,31 +40,29 @@ export function PostArticle({
   preview = false,
   canEdit = false,
   backHref = '/memory',
-  backTitle = <Trans en='Back' zh='返回' />
+  backTitle = <Trans en='Back' zh='返回' />,
+  articleUrl,
+  postBasePath = '/memory'
 }: PostArticleProps) {
   const walineEnabled = siteConfig.integrations.waline.enable
-  const showComments = !preview && !post.draft && post.comment && walineEnabled
+  const showComments = !preview && !post.private && !post.draft && post.comment && walineEnabled
   const privateMark = post.private ? (
     <span className='inline-flex items-center text-muted-foreground' title='Private'>
       <LockMark className='size-4' />
       <span className='sr-only'><Trans en='Private' zh='私有' /></span>
     </span>
   ) : undefined
-  const backAside =
-    post.private || canEdit ? (
-      <>
-        {canEdit && (
-          <Button href={`/admin/posts/${post.id}`} className='gap-x-1.5'>
-            <span className='relative inline-flex size-4 items-center justify-center'>
-              <PencilMark className='size-4 transition-opacity group-hover:opacity-0' />
-              <PencilLineMark className='absolute inset-0 size-4 text-primary opacity-0 transition-opacity group-hover:opacity-100' />
-            </span>
-            <Trans en='Edit' zh='编辑' />
-          </Button>
-        )}
-        {privateMark}
-      </>
-    ) : undefined
+  const backAside = (
+    <>
+      {canEdit ? (
+        <EditPostButton postId={post.id} />
+      ) : preview ? null : (
+        // The public page is static, so the session is checked in the browser.
+        <AdminEditLink postId={post.id} />
+      )}
+      {privateMark}
+    </>
+  )
 
   return (
     <>
@@ -81,8 +82,13 @@ export function PostArticle({
         }
         bottom={
           <>
-            <Copyright post={post} url={absoluteUrl(`/memory/${post.slug}`)} />
-            <ArticleBottom prev={prev} next={next} className='mt-3 sm:mt-6' />
+            <Copyright post={post} url={articleUrl ?? absoluteUrl(`/memory/${post.slug}`)} />
+            <ArticleBottom
+              prev={prev}
+              next={next}
+              basePath={postBasePath}
+              className='mt-3 sm:mt-6'
+            />
             {showComments && <Waline className='mt-3 sm:mt-6' />}
           </>
         }
