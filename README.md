@@ -13,7 +13,7 @@ A long-term memory site for agent conversations, built with **Next.js 16** and i
 - **Search** — a generated JSON index searched client-side with Fuse.js.
 - **SEO plumbing** — canonical URLs, Open Graph/Twitter metadata, RSS, sitemap, robots.txt and a web manifest.
 - **Optional comments** — Waline, disabled until you provide a server URL.
-- **Optional analytics** — GA4 page views plus search and share events, enabled by setting `NEXT_PUBLIC_GA_ID`.
+- **Optional analytics** — GA4 and/or self-hosted Umami page views plus search and share events, each enabled with its own build-time variables.
 
 | Layer | Choice |
 | --- | --- |
@@ -56,6 +56,8 @@ The user icon in the site header opens the same login page. After signing in it 
 | --- | --- | --- |
 | `NEXT_PUBLIC_SITE_URL` | production | Canonical site URL, e.g. `https://rememoi.example.com`. Defaults to `http://localhost:3000`. |
 | `NEXT_PUBLIC_GA_ID` | no | Google Analytics 4 measurement ID (`G-XXXXXXXXXX`). Analytics stays off when empty. Inlined at build time. |
+| `NEXT_PUBLIC_UMAMI_SCRIPT_URL` | no | Self-hosted Umami instance URL, e.g. `https://umami.example.com` (a full `script.js` URL also works). Inlined at build time. |
+| `NEXT_PUBLIC_UMAMI_WEBSITE_ID` | no | Umami website ID (UUID) from Settings → Websites. Umami stays off unless both Umami variables are set. Inlined at build time. |
 | `DATABASE_URL` | no | libSQL URL. Defaults to `file:./data/rememoi.db`. Use `libsql://...` for Turso. |
 | `DATABASE_AUTH_TOKEN` | for remote | Token for the remote libSQL database. |
 | `AUTH_SECRET` | production | Secret used to sign sessions. Generate with `openssl rand -base64 32`. |
@@ -86,7 +88,7 @@ If the auth variables are missing, `/admin` shows a setup card instead of the ed
 
 ### Google Analytics
 
-Analytics is opt-in: leave `NEXT_PUBLIC_GA_ID` empty and the site never contacts Google.
+Analytics is opt-in: leave `NEXT_PUBLIC_GA_ID` empty and the site never contacts Google. Umami (below) is independent; either one can be enabled alone, or both together.
 
 1. Create a GA4 property and copy its measurement ID (`G-XXXXXXXXXX`).
 2. Set `NEXT_PUBLIC_GA_ID` in `.env.local`, or in `.env.production` before a production build, then rebuild — `NEXT_PUBLIC_*` values are baked in at build time.
@@ -98,6 +100,29 @@ Two things to keep in mind:
 
 - gtag.js is served from `googletagmanager.com`. Visitors whose network cannot reach Google (for example mainland China without a proxy) are not counted.
 - For the Docker deployment, `make build` reads `NEXT_PUBLIC_GA_ID` from `.env.production` and passes it to the build. Setting it only in the server's runtime environment is too late, because the value is compiled into the client bundle.
+
+### Umami (self-hosted)
+
+Umami is a cookie-free analytics tool you host yourself, so the data stays on your server and visitors whose network cannot reach Google are still counted. The site loads the tracker from your Umami instance and sends page views and events straight back to it.
+
+1. In Umami, open **Settings → Websites → Add website**, enter the site domain (`rememoi.com`), then open the new website and copy its **Website ID** (a UUID).
+2. Set both variables in `.env.production` before `make build` (or in `.env.local` for a local test):
+
+   ```dotenv
+   NEXT_PUBLIC_UMAMI_SCRIPT_URL=https://stats.rememoi.com
+   NEXT_PUBLIC_UMAMI_WEBSITE_ID=00000000-0000-0000-0000-000000000000
+   ```
+
+3. Rebuild and redeploy. Like the GA ID, these values are compiled into the client bundle, so restarting the container is not enough.
+4. Open the site and watch **Realtime** in Umami. Page views, referrers and events should appear within a few seconds.
+
+Notes:
+
+- `NEXT_PUBLIC_UMAMI_SCRIPT_URL` accepts the instance URL or a full tracker URL. The full form is needed when the tracker is renamed with `TRACKER_SCRIPT_NAME` or served from a CDN.
+- Umami tracks App Router navigations by itself, query strings included. A `before-send` hook drops `/admin`, `/preview` and `/api`, so admin and preview traffic never reaches the dataset.
+- The existing `view_search_results` and `share` events are forwarded to Umami as event data.
+- Serve Umami over HTTPS on a subdomain of the site’s registrable domain (for example `stats.rememoi.com` via Caddy). Same-site delivery avoids cross-site restrictions, but it is still a separate origin, and ad-blocker rules that match `script.js` can still drop the tracker; rename the script and proxy `/api/send` through the main domain if that becomes a problem.
+- To retire Umami, empty both variables and rebuild. The privacy text on `/terms` is rendered from the enabled providers, so it follows automatically.
 
 ## Writing
 

@@ -5,6 +5,8 @@
 
 NEXT_PUBLIC_SITE_URL ?= https://rememoi.com
 NEXT_PUBLIC_GA_ID ?=
+NEXT_PUBLIC_UMAMI_SCRIPT_URL ?=
+NEXT_PUBLIC_UMAMI_WEBSITE_ID ?=
 
 .PHONY: build
 
@@ -13,4 +15,6 @@ build:
   --platform linux/amd64 \
   --build-arg NEXT_PUBLIC_SITE_URL=$(NEXT_PUBLIC_SITE_URL) \
   --build-arg NEXT_PUBLIC_GA_ID=$(NEXT_PUBLIC_GA_ID) \
+  --build-arg NEXT_PUBLIC_UMAMI_SCRIPT_URL=$(NEXT_PUBLIC_UMAMI_SCRIPT_URL) \
+  --build-arg NEXT_PUBLIC_UMAMI_WEBSITE_ID=$(NEXT_PUBLIC_UMAMI_WEBSITE_ID) \
   -t rememoi:latest .

@@ -2,6 +2,7 @@ import { Toc } from '@/components/content/Toc'
 import { Trans } from '@/components/i18n/Trans'
 import { ContentLayout } from '@/components/layout/ContentLayout'
 import siteConfig from '@/config/site'
+import { GA_MEASUREMENT_ID, isUmamiEnabled } from '@/lib/analytics'
 import { buildMetadata } from '@/lib/metadata'
 import type { Heading } from '@/types'
 
@@ -40,34 +41,71 @@ export default function TermsPage() {
       </p>
 
       <h2 id='privacy-policy'><Trans en='Privacy Policy' zh='隐私政策' /></h2>
+      {isUmamiEnabled && (
+        <p>
+          <Trans
+            en={
+              <>
+                This site runs a self-hosted Umami instance to understand which pages are read. Umami
+                does not use cookies and does not track you across sites: it records the page
+                address, the referring page, browser language, screen size and an approximate
+                location derived from your IP address, and stores them on this site&apos;s own
+                server. Search terms and share-button clicks are recorded as anonymous events. You
+                can block it with a content blocker or browser settings.
+              </>
+            }
+            zh={
+              <>
+                本站使用自托管的 Umami 了解哪些页面被阅读。Umami 不使用 Cookie，也不会跨站追踪你：它记录页面地址、来源页面、浏览器语言、屏幕尺寸以及由 IP 推算的粗略位置，并保存在本站自己的服务器上；搜索词和分享按钮点击会作为匿名事件记录。你可以通过内容拦截器或浏览器设置阻止统计。
+              </>
+            }
+          />
+        </p>
+      )}
+      {GA_MEASUREMENT_ID && (
+        <p>
+          <Trans
+            en={
+              <>
+                This site uses Google Analytics 4 to understand which pages are read. Google Analytics
+                sets first-party cookies (<code>_ga</code>, <code>_ga_*</code>) and receives the page
+                you visit, the referring page, an approximate location derived from your IP address,
+                and device/browser details. Search terms and share-button clicks are reported as
+                analytics events. The data is used only in aggregate to improve the site, never for
+                advertising and never sold. You can block it with a content blocker, browser settings,
+                or{' '}
+                <a
+                  href='https://tools.google.com/dlpage/gaoptout'
+                  target='_blank'
+                  rel='noopener noreferrer'
+                >
+                  Google&apos;s opt-out add-on
+                </a>
+                .
+              </>
+            }
+            zh={
+              <>
+                本站使用 Google Analytics 4 了解哪些页面被阅读。Google Analytics 会设置第一方 Cookie（
+                <code>_ga</code>、<code>_ga_*</code>），并接收你访问的页面、来源页面、由 IP
+                推算的粗略位置以及设备/浏览器信息；搜索词和分享按钮点击也会作为事件上报。这些数据仅以汇总形式用于改进站点，不用于广告，也不会被出售。你可以通过内容拦截器、浏览器设置或{' '}
+                <a
+                  href='https://tools.google.com/dlpage/gaoptout'
+                  target='_blank'
+                  rel='noopener noreferrer'
+                >
+                  Google 的停用插件
+                </a>
+                阻止统计。
+              </>
+            }
+          />
+        </p>
+      )}
       <p>
         <Trans
-          en={
-            <>
-              When analytics is enabled, this site uses Google Analytics 4 to understand which pages are
-              read. Google Analytics sets
-              first-party cookies (<code>_ga</code>, <code>_ga_*</code>) and receives the page you visit,
-              the referring page, an approximate location derived from your IP address, and device/browser
-              details. Search terms and share-button clicks are reported as analytics events. The data is
-              used only in aggregate to improve the site, never for advertising and never sold. You can
-              block it with a content blocker, browser settings, or{' '}
-              <a href='https://tools.google.com/dlpage/gaoptout' target='_blank' rel='noopener noreferrer'>
-                Google&apos;s opt-out add-on
-              </a>
-              . Your theme and language preferences stay in this browser.
-            </>
-          }
-          zh={
-            <>
-              启用统计时，本站使用 Google Analytics 4 了解哪些页面被阅读。Google Analytics 会设置第一方 Cookie（
-              <code>_ga</code>、<code>_ga_*</code>），并接收你访问的页面、来源页面、由 IP
-              推算的粗略位置以及设备/浏览器信息；搜索词和分享按钮点击也会作为事件上报。这些数据仅以汇总形式用于改进站点，不用于广告，也不会被出售。你可以通过内容拦截器、浏览器设置或{' '}
-              <a href='https://tools.google.com/dlpage/gaoptout' target='_blank' rel='noopener noreferrer'>
-                Google 的停用插件
-              </a>
-              阻止统计。主题和语言偏好仍然只保存在你的浏览器本地。
-            </>
-          }
+          en='Your theme and language preferences stay in this browser.'
+          zh='主题和语言偏好仍然只保存在你的浏览器本地。'
         />
       </p>
       <p>

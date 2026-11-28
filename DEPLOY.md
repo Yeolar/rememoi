@@ -43,6 +43,8 @@ Rememoi 容器
 - `DATABASE_URL`（不使用本地数据库文件时才需要填）
 - `REMEMOI_API_TOKEN`
 - `NEXT_PUBLIC_GA_ID`（可选，Google Analytics 4 的 `G-XXXXXXXXXX`；留空则不启用统计。它是**构建时**注入的，必须写在 Mac 构建机上的 `.env.production` 里，`make build` 会自动读取并传给 `docker build`）
+- `NEXT_PUBLIC_UMAMI_SCRIPT_URL`（可选，自托管 Umami 的访问地址，例如 `https://stats.rememoi.com`；也接受完整的 `script.js` 地址。留空则不启用 Umami。同样是**构建时**注入）
+- `NEXT_PUBLIC_UMAMI_WEBSITE_ID`（可选，Umami 后台 Settings → Websites 里该站点的 Website ID，形如 UUID。和上一项必须同时填写才会生效）
 
 这个文件务必保持私有：
 
@@ -87,10 +89,12 @@ docker build \
   --platform linux/amd64 \
   --build-arg NEXT_PUBLIC_SITE_URL=https://rememoi.com \
   --build-arg NEXT_PUBLIC_GA_ID=G-XXXXXXXXXX \
+  --build-arg NEXT_PUBLIC_UMAMI_SCRIPT_URL=https://stats.rememoi.com \
+  --build-arg NEXT_PUBLIC_UMAMI_WEBSITE_ID=00000000-0000-0000-0000-000000000000 \
   -t rememoi:latest .
 ```
 
-`make build` 会从 `.env.production` 读取 `NEXT_PUBLIC_SITE_URL` 和 `NEXT_PUBLIC_GA_ID`，不需要手动加参数；上面只是等价的原始命令。
+`make build` 会从 `.env.production` 读取 `NEXT_PUBLIC_SITE_URL`、`NEXT_PUBLIC_GA_ID` 和两个 `NEXT_PUBLIC_UMAMI_*`，不需要手动加参数；上面只是等价的原始命令。Umami 可以只启用它而把 `NEXT_PUBLIC_GA_ID` 留空，也可以两者并行。
 
 构建走 Docker 的跨架构模拟，在 M 系列芯片上会慢一些，属于正常现象。第一次构建要下载 amd64 的基础镜像，并按 amd64 拉取 `sharp`、`@libsql` 的原生依赖包，通常几分钟；之后命中层缓存会快很多。
 

@@ -15,8 +15,12 @@ COPY . .
 # NEXT_PUBLIC_* values are baked into the build.
 ARG NEXT_PUBLIC_SITE_URL=https://rememoi.com
 ARG NEXT_PUBLIC_GA_ID=
+ARG NEXT_PUBLIC_UMAMI_SCRIPT_URL=
+ARG NEXT_PUBLIC_UMAMI_WEBSITE_ID=
 ENV NEXT_PUBLIC_SITE_URL=$NEXT_PUBLIC_SITE_URL
 ENV NEXT_PUBLIC_GA_ID=$NEXT_PUBLIC_GA_ID
+ENV NEXT_PUBLIC_UMAMI_SCRIPT_URL=$NEXT_PUBLIC_UMAMI_SCRIPT_URL
+ENV NEXT_PUBLIC_UMAMI_WEBSITE_ID=$NEXT_PUBLIC_UMAMI_WEBSITE_ID
 
 # `pnpm build` seeds SQLite from content/memory first: `next build` prerenders
 # the post and tag routes from that database, so the order matters.
