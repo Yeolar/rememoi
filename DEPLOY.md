@@ -151,7 +151,15 @@ docker compose logs -f rememoi
 
 `--no-build` 不能省：compose 文件里保留了 `build:` 段，不加这个参数时 compose 可能尝试在服务器上就地重新构建——2C2G 的机器跑 `next build` 很容易 OOM，而且那不是我们要的流程。
 
-容器启动后要立刻刷新一次公开页缓存。镜像里的静态页是用构建时的种子数据库生成的，和挂载卷里的线上数据库不一致；不刷新的话，首页和列表页最多 5 分钟内仍是旧内容。等日志出现 `Ready` 后执行：
+容器启动后会自动刷新一次公开页缓存。镜像里的静态页是用构建时的种子数据库生成的，和挂载卷里的线上数据库不一致；不刷新的话，首页和列表页最多 5 分钟内仍是旧内容。
+
+入口脚本会在应用就绪后于后台重试 `POST /api/admin/revalidate`（最多 60 次，约 60 秒），不阻塞服务启动。成功后日志会出现：
+
+```text
+[entrypoint] public cache revalidated from the live database
+```
+
+如果超过 60 秒仍未成功（日志里是 `could not revalidate`），通常是 `REMEMOI_API_TOKEN` 没读到或应用还没起来，手动执行：
 
 ```bash
 set -a; . ./.env.production; set +a

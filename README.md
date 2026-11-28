@@ -136,6 +136,7 @@ Go to `/admin`, create a post, write in Markdown or MDX, upload a cover image, s
 - **Preview** (`/preview/[id]`) is protected and renders the real article layout, including interactions.
 - **Uploads** use the database by default and are served through `/api/media/[id]` with immutable caching. Set `MEDIA_DRIVER=cos` to put new images in a private Tencent COS bucket; the app proxies them through `/api/media/[id]` without a public bucket or CDN. Old database-backed images keep working.
 - **Publishing** invalidates the public pages, RSS, search index and sitemap with `revalidatePath`.
+- **Container startup** invalidates the public page cache once the app responds, replacing the seed-database snapshot baked into the image with the live volume.
 
 ### Object storage (COS)
 
