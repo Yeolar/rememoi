@@ -4,13 +4,14 @@ import { Section } from '@/components/home/Section'
 import { Trans } from '@/components/i18n/Trans'
 import { Icon } from '@/components/icons/Icon'
 import { TornadoLogo } from '@/components/icons/TornadoLogo'
+import { JsonLd } from '@/components/seo/JsonLd'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { Label } from '@/components/ui/Label'
 import siteConfig from '@/config/site'
-import { canViewPrivatePosts } from '@/lib/auth-guards'
 import { buildMetadata } from '@/lib/metadata'
 import { getVisiblePostSummaries } from '@/lib/posts'
+import { websiteJsonLd } from '@/lib/structured-data'
 
 export const metadata = buildMetadata({
   title: 'Home',
@@ -21,11 +22,11 @@ export const metadata = buildMetadata({
 const MAX_POSTS = 10
 
 export default async function HomePage() {
-  const includePrivate = await canViewPrivatePosts()
-  const posts = await getVisiblePostSummaries({ includePrivate, limit: MAX_POSTS })
+  const posts = await getVisiblePostSummaries({ limit: MAX_POSTS })
 
   return (
     <>
+      <JsonLd data={websiteJsonLd()} />
       <Highlight color='#659EB9' />
       <main className='flex w-full flex-col items-center'>
         <section className='animate mb-10 flex flex-col items-center gap-y-7' id='content-header'>

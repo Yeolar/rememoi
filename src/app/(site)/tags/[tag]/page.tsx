@@ -2,7 +2,6 @@ import { notFound } from 'next/navigation'
 
 import { TagPostList } from '@/components/memory/TagPostList'
 import siteConfig from '@/config/site'
-import { canViewPrivatePosts } from '@/lib/auth-guards'
 import { buildMetadata } from '@/lib/metadata'
 import { safeDecode } from '@/lib/pagination'
 import { getVisiblePostFacets, getVisiblePostPage } from '@/lib/posts'
@@ -29,9 +28,7 @@ export async function generateMetadata({ params }: TagPageProps) {
 export default async function TagPage({ params }: TagPageProps) {
   const { tag } = await params
   const decoded = safeDecode(tag)
-  const includePrivate = await canViewPrivatePosts()
   const result = await getVisiblePostPage(1, siteConfig.content.memoryPageSize, {
-    includePrivate,
     tag: decoded
   })
   if (result.totalItems === 0) notFound()

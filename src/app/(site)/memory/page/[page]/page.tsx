@@ -2,7 +2,6 @@ import { notFound } from 'next/navigation'
 
 import { MemoryListView } from '@/components/memory/MemoryListView'
 import siteConfig from '@/config/site'
-import { canViewPrivatePosts } from '@/lib/auth-guards'
 import { buildMetadata } from '@/lib/metadata'
 import {
   countVisiblePosts,
@@ -39,11 +38,10 @@ export default async function MemoryPageN({ params }: PageProps) {
   const pageNumber = Number(page)
   if (!Number.isInteger(pageNumber) || pageNumber < 2) notFound()
 
-  const includePrivate = await canViewPrivatePosts()
   const pageSize = siteConfig.content.memoryPageSize
   const [result, facets] = await Promise.all([
-    getVisiblePostPage(pageNumber, pageSize, { includePrivate }),
-    getVisiblePostFacets({ includePrivate })
+    getVisiblePostPage(pageNumber, pageSize),
+    getVisiblePostFacets()
   ])
   if (result.currentPage !== pageNumber) notFound()
 

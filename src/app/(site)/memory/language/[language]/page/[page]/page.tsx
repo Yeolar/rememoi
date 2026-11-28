@@ -2,7 +2,6 @@ import { notFound } from 'next/navigation'
 
 import { LanguagePostList } from '@/components/memory/LanguagePostList'
 import siteConfig from '@/config/site'
-import { canViewPrivatePosts } from '@/lib/auth-guards'
 import { getLanguageLabel, normalizeLanguage } from '@/lib/languages'
 import { buildMetadata } from '@/lib/metadata'
 import { safeDecode } from '@/lib/pagination'
@@ -45,9 +44,7 @@ export default async function LanguagePageN({ params }: LanguagePageProps) {
   const pageNumber = Number(page)
   if (!Number.isInteger(pageNumber) || pageNumber < 2) notFound()
 
-  const includePrivate = await canViewPrivatePosts()
   const result = await getVisiblePostPage(pageNumber, siteConfig.content.memoryPageSize, {
-    includePrivate,
     language: code
   })
   if (result.totalItems === 0) notFound()

@@ -286,6 +286,7 @@ About and Projects page copy are translated; article body content keeps its orig
 | `GET` | `/api/admin/posts/<id>` | One post with body. |
 | `PATCH` | `/api/admin/posts/<id>` | Update a post by id. |
 | `DELETE` | `/api/admin/posts/<id>` | Delete a post. |
+| `POST` | `/api/admin/revalidate` | Invalidate every cached public page. Used after a container start, when the ISR cache was built from the image seed rather than the live database. |
 | `POST` | `/api/admin/upload` | `multipart/form-data` with a `file` field. JPEG/PNG/WebP/GIF/AVIF, max 8 MB. Returns `data.url`, which may be `/api/media/<id>` or a COS/CDN URL. |
 
 Write requests accept either the Auth.js admin session cookie (the browser editor) or a server-side bearer token:

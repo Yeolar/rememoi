@@ -151,6 +151,16 @@ docker compose logs -f rememoi
 
 `--no-build` 不能省：compose 文件里保留了 `build:` 段，不加这个参数时 compose 可能尝试在服务器上就地重新构建——2C2G 的机器跑 `next build` 很容易 OOM，而且那不是我们要的流程。
 
+容器启动后要立刻刷新一次公开页缓存。镜像里的静态页是用构建时的种子数据库生成的，和挂载卷里的线上数据库不一致；不刷新的话，首页和列表页最多 5 分钟内仍是旧内容。等日志出现 `Ready` 后执行：
+
+```bash
+set -a; . ./.env.production; set +a
+curl -fsS -X POST \
+  -H "Authorization: Bearer $REMEMOI_API_TOKEN" \
+  http://127.0.0.1:3010/api/admin/revalidate
+# {"revalidated":true,"at":"..."}
+```
+
 应用是刻意只绑定回环地址的：
 
 ```text

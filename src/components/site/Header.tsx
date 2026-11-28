@@ -6,7 +6,7 @@ import { useState } from 'react'
 import { Trans } from '@/components/i18n/Trans'
 import { Icon } from '@/components/icons/Icon'
 import { TornadoMark } from '@/components/icons/TornadoMark'
-import { UserMenu, type UserMenuUser } from '@/components/site/UserMenu'
+import { HeaderUser } from '@/components/site/HeaderUser'
 import siteConfig from '@/config/site'
 import { cn } from '@/lib/utils'
 
@@ -17,12 +17,7 @@ const NAV_LABELS: Record<string, { en: string; zh: string }> = {
   About: { en: 'About', zh: '关于' }
 }
 
-type HeaderProps = {
-  /** Signed-in user from the server session; `null` renders the sign-in entry. */
-  user?: UserMenuUser | null
-}
-
-export function Header({ user = null }: HeaderProps) {
+export function Header() {
   const [expanded, setExpanded] = useState(false)
 
   return (
@@ -96,7 +91,7 @@ export function Header({ user = null }: HeaderProps) {
         </div>
 
         <div className='z-30 flex gap-x-4'>
-          <UserMenu user={user} />
+          <HeaderUser />
           <button
             type='button'
             id='toggleMenu'

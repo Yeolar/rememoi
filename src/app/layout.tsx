@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from 'next'
+import localFont from 'next/font/local'
 
 import '@waline/client/style'
 import 'katex/dist/katex.min.css'
@@ -9,6 +10,21 @@ import { SiteEnhancer } from '@/components/site/SiteEnhancer'
 import { ThemeScript } from '@/components/site/ThemeScript'
 import { Toast } from '@/components/site/Toast'
 import siteConfig from '@/config/site'
+
+/**
+ * Satoshi is self-hosted instead of loaded from the Fontshare CDN: the external
+ * stylesheet was render-blocking and unreliable from mainland China. The WOFF2
+ * files are the unmodified official files; see ./fonts/LICENSE.txt.
+ */
+const satoshi = localFont({
+  src: [
+    { path: './fonts/Satoshi-Regular.woff2', weight: '400', style: 'normal' },
+    { path: './fonts/Satoshi-Medium.woff2', weight: '500', style: 'normal' }
+  ],
+  variable: '--font-satoshi',
+  display: 'swap',
+  preload: true
+})
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteConfig.url),
@@ -71,14 +87,8 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang={siteConfig.locale.lang} suppressHydrationWarning>
+    <html lang={siteConfig.locale.lang} className={satoshi.variable} suppressHydrationWarning>
       <head>
-        <link rel='preconnect' href='https://api.fontshare.com' />
-        <link rel='preconnect' href='https://cdn.fontshare.com' crossOrigin='anonymous' />
-        <link
-          rel='stylesheet'
-          href='https://api.fontshare.com/v2/css?f[]=satoshi@400,500&display=swap'
-        />
         <ThemeScript />
         <LocaleScript />
       </head>

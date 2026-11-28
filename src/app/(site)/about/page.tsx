@@ -3,8 +3,10 @@ import { Toc } from '@/components/content/Toc'
 import { Waline } from '@/components/content/Waline'
 import { Trans } from '@/components/i18n/Trans'
 import { ContentLayout } from '@/components/layout/ContentLayout'
+import { JsonLd } from '@/components/seo/JsonLd'
 import siteConfig from '@/config/site'
 import { buildMetadata } from '@/lib/metadata'
+import { personJsonLd } from '@/lib/structured-data'
 import type { Heading } from '@/types'
 
 export const metadata = buildMetadata({
@@ -48,6 +50,7 @@ export default function AboutPage() {
       }
       bottom={walineEnabled ? <Waline /> : undefined}
     >
+      <JsonLd data={personJsonLd()} />
       <p>
         <Trans
           en='Long-term memory for agent conversations.'

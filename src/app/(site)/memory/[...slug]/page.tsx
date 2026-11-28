@@ -2,11 +2,12 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 
 import { PostArticle } from '@/components/memory/PostArticle'
+import { JsonLd } from '@/components/seo/JsonLd'
 import siteConfig from '@/config/site'
-import { canViewPrivatePosts } from '@/lib/auth-guards'
 import { getOpenGraphLocale } from '@/lib/languages'
 import { buildMetadata } from '@/lib/metadata'
 import { getAdjacentPosts, getPostBySlug, getVisiblePostSummaries } from '@/lib/posts'
+import { postJsonLd } from '@/lib/structured-data'
 
 type PostPageProps = {
   params: Promise<{ slug: string[] }>
@@ -23,8 +24,7 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({ params }: PostPageProps): Promise<Metadata> {
   const { slug } = await params
-  const includePrivate = await canViewPrivatePosts()
-  const post = await getPostBySlug(toSlug(slug), { includePrivate })
+  const post = await getPostBySlug(toSlug(slug))
   if (!post) return buildMetadata({ title: 'Post not found', path: '/memory' })
 
   return buildMetadata({
@@ -45,12 +45,16 @@ export async function generateMetadata({ params }: PostPageProps): Promise<Metad
 
 export default async function PostPage({ params }: PostPageProps) {
   const { slug } = await params
-  const includePrivate = await canViewPrivatePosts()
-  const post = await getPostBySlug(toSlug(slug), { includePrivate })
+  const post = await getPostBySlug(toSlug(slug))
   if (!post) notFound()
   if (process.env.NODE_ENV === 'production' && post.draft) notFound()
 
-  const { prev, next } = await getAdjacentPosts(post.slug, { includePrivate })
+  const { prev, next } = await getAdjacentPosts(post.slug)
 
-  return <PostArticle post={post} prev={prev} next={next} canEdit={includePrivate} />
+  return (
+    <>
+      <JsonLd data={postJsonLd(post)} />
+      <PostArticle post={post} prev={prev} next={next} />
+    </>
+  )
 }

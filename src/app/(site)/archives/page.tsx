@@ -1,7 +1,6 @@
 import { PostPreview } from '@/components/content/PostPreview'
 import { Trans } from '@/components/i18n/Trans'
 import { Button } from '@/components/ui/Button'
-import { canViewPrivatePosts } from '@/lib/auth-guards'
 import { buildMetadata } from '@/lib/metadata'
 import { getVisiblePostSummaries, groupPostsByYear } from '@/lib/posts'
 
@@ -12,8 +11,7 @@ export const metadata = buildMetadata({
 })
 
 export default async function ArchivesPage() {
-  const includePrivate = await canViewPrivatePosts()
-  const posts = await getVisiblePostSummaries({ includePrivate })
+  const posts = await getVisiblePostSummaries()
   const byYear = groupPostsByYear(posts)
 
   return (

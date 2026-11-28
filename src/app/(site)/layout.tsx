@@ -1,38 +1,30 @@
-import { auth, isAuthConfigured } from '@/auth'
 import { Analytics } from '@/components/site/Analytics'
 import { Footer } from '@/components/site/Footer'
 import { Header } from '@/components/site/Header'
 
 /**
- * Post content lives in SQLite and changes at runtime, so these pages must not be
- * frozen at build time. Without this, `/`, `/memory` and `/archives` are
- * prerendered from whatever the database held during `next build` and keep serving
- * that snapshot: a post published afterwards is reachable at `/memory/<slug>` (a
- * dynamic route, rendered on demand) but never appears in any listing until
- * something calls `revalidatePublicSite()` — and that invalidation is lost
- * whenever the container is recreated, which restores the build-time snapshot.
- * The feed endpoints (rss.xml, sitemap.ts, search-index.json) already opt into
- * force-dynamic for the same reason; this makes the HTML pages match them.
+ * Public pages are static and refreshed through ISR. `force-dynamic` used to
+ * disable the route cache entirely: every request hit SQLite and the response
+ * carried `Cache-Control: no-store`, so neither Next.js nor a CDN could cache
+ * the HTML. Posts change through the API, which calls `revalidatePublicSite()`;
+ * the `revalidate` window is the fallback that repairs a lost invalidation
+ * (for example after the container restarts) without freezing the build-time
+ * database snapshot forever.
+ *
+ * Do not add request-bound APIs (cookies/headers/auth) to this layout. The
+ * header account entry loads the session in the browser precisely so public
+ * HTML stays identical for every visitor.
  */
-export const dynamic = 'force-dynamic'
+export const revalidate = 300
 
-export default async function SiteLayout({ children }: { children: React.ReactNode }) {
-  const session = isAuthConfigured ? await auth() : null
-  const user = session?.user
-    ? {
-        name: session.user.name ?? null,
-        login: session.user.login ?? null,
-        image: session.user.image ?? null
-      }
-    : null
-
+export default function SiteLayout({ children }: { children: React.ReactNode }) {
   return (
     <div
       id='main-container'
       className='flex min-h-[100dvh] w-full max-w-[70rem] flex-col justify-between'
     >
       <Analytics />
-      <Header user={user} />
+      <Header />
       <div className='w-full flex-1'>{children}</div>
       <Footer />
     </div>
