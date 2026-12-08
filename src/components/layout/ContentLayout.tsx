@@ -58,10 +58,18 @@ export function ContentLayout({
             {header}
           </div>
 
+          {/*
+            `overflow-x-clip` (not `overflow-x-hidden`): `hidden` on one axis makes the
+            browser compute the other axis as `auto`, turning this into a scroll
+            container. Content that overflows by even a sub-pixel (e.g. an inline
+            KaTeX descender on the last line) then paints the 5px custom scrollbar
+            from globals.css along the whole right edge of the article. `clip` keeps
+            the horizontal clipping without creating a scroll container.
+          */}
           <div
             id='content'
             className={cn(
-              'prose animate mt-8 max-w-none overflow-x-hidden text-base md:min-w-[45ch]',
+              'prose animate mt-8 max-w-none overflow-x-clip text-base md:min-w-[45ch]',
               className
             )}
           >
